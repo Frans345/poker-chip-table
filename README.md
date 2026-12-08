@@ -7,6 +7,8 @@ Virtual poker chips for Texas Hold’em when you have cards but no chips.
 - Large coloured chips with a count under each
 - 1 chip buy-in each hand, check, call, bet, raise, fold and all in
 - Side pots and split pots
+- Shows what each player has put into the pot
+- Hand rankings with example cards on both sides of the table
 - Undo, and the game is saved in your browser
 
 ## Starting chips (320 per player)

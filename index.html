@@ -10,7 +10,18 @@
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
 *{box-sizing:inherit}
 body{margin:0;background:#241410;color:#fff8e8;font:500 16px Barlow,system-ui,sans-serif;min-height:100vh}
-main{max-width:820px;margin:auto;padding:12px}
+.wrap{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+main{flex:1 1 500px;min-width:0;max-width:820px;padding:12px}
+.cards{display:flex;gap:3px;margin-bottom:8px}
+.cards span{width:30px;padding:3px 0;background:#fff;color:#111;border-radius:5px;text-align:center;font:800 15px/1.1 Barlow,system-ui,sans-serif}
+.cards span.r{color:#d3231c}
+.cards b{display:block;font-size:19px}
+@media(min-width:960px){.wrap{flex-wrap:nowrap}}
+@media(max-width:959px){main{order:-1;flex-basis:100%!important}}
+@media(min-width:960px) and (max-height:900px){main{zoom:.82}}
+aside{flex:0 0 210px;margin:12px;padding:12px 16px;background:#3a2118;border:3px solid #c99a45;border-radius:16px}
+aside h2{font:20px Rye,Georgia,serif;color:#f2c75c;margin:0 0 8px}
+aside ol{margin:0;padding-left:24px;line-height:1.5;font-weight:700}
 h1{font:34px Rye,Georgia,serif;color:#f2c75c;text-align:center;margin:12px}
 .felt{background:radial-gradient(#17804f,#0a4a30);border:12px solid #5a2f1b;outline:3px solid #c99a45;border-radius:48px;padding:16px 10px;text-align:center}
 .pot{font:30px Rye,Georgia,serif;color:#ffe08a}
@@ -37,9 +48,14 @@ input{width:100%;font:700 18px Barlow,system-ui,sans-serif;padding:12px;margin:5
 </style>
 </head>
 <body>
-<main id="app"></main>
+<div class="wrap"><aside><h2>Hands 1 to 5</h2><ol id="ranks"></ol></aside><main id="app"></main>
+<aside><h2>Hands 6 to 10</h2><ol id="ranks2" start="6"></ol></aside></div>
 <script>
 const D=[1,5,10,25,50],START=[10,10,6,4,2],COL=[['#eee','#111'],['#c8372d','#fff'],['#2458c7','#fff'],['#17934a','#fff'],['#222','#fff']];
+// S spades, H hearts, D diamonds, C clubs
+const R=[['Royal flush','AH KH QH JH 10H'],['Straight flush','9S 8S 7S 6S 5S'],['Four of a kind','QS QH QD QC 4H'],['Full house','KS KH KD 5C 5H'],['Flush','AC JC 8C 6C 2C'],['Straight','8H 7S 6D 5C 4H'],['Three of a kind','6S 6H 6D KC 2H'],['Two pair','10S 10H 4D 4C AH'],['One pair','JS JD AH 8C 3S'],['High card','AS JH 8D 5C 2H']].map(([n,h])=>`<li>${n}<div class="cards">${h.split(' ').map(c=>`<span class="${'HD'.includes(c.slice(-1))?'r':''}">${c.slice(0,-1)}<b>${{S:'♠',H:'♥',D:'♦',C:'♣'}[c.slice(-1)]}\uFE0E</b></span>`).join('')}</div></li>`);
+document.getElementById('ranks').innerHTML=R.slice(0,5).join('');
+document.getElementById('ranks2').innerHTML=R.slice(5).join('');
 const ANTE=1,STREETS=['Pre-flop','Flop','Turn','River'];
 let S=null,hist=[],count=2,names=[],add=0,picks={};
 try{S=JSON.parse(localStorage.getItem('poker'))}catch(e){}
@@ -101,7 +117,7 @@ function render(){
  if(!S){
   app.innerHTML=`<h1>Poker chip table</h1><div class="felt"><p>How many players?</p><div class="row">${[2,3,4,5,6].map(n=>`<button class="act ${n===count?'':'alt'}" style="flex:0 0 52px" data-a="count" data-v="${n}">${n}</button>`).join('')}</div></div><div class="panel">${Array.from({length:count},(_,i)=>`<input data-n="${i}" maxlength="14" aria-label="Player ${i+1} name" placeholder="Player ${i+1} name" value="${esc(names[i]||'')}">`).join('')}<p>Each player starts with 320</p>${stack(START,true)}<div class="row">${btn('Deal first hand','start')}</div></div>`;return}
  const pot=P().reduce((a,p)=>a+p.put,0);
- let h=`<div class="felt"><div>${STREETS[S.street]}, buy-in ${ANTE}</div><div class="pot">Pot ${pot}</div><p>${esc(S.msg)}</p><div class="seats">${P().map((p,i)=>`<div class="seat ${S.phase==='bet'&&i===S.turn?'turn':''} ${p.fold?'out':''}"><strong>${esc(p.name)}${i===S.dealer?' Ⓓ':''}</strong><div>${total(p.chips)}${p.bet?', bet '+p.bet:''}${p.fold?', out':!total(p.chips)?', all in':''}</div>${stack(p.chips)}</div>`).join('')}</div></div><div class="panel">`;
+ let h=`<div class="felt"><div>${STREETS[S.street]}, buy-in ${ANTE}</div><div class="pot">Pot ${pot}</div><p>${esc(S.msg)}</p><div class="seats">${P().map((p,i)=>`<div class="seat ${S.phase==='bet'&&i===S.turn?'turn':''} ${p.fold?'out':''}"><strong>${esc(p.name)}${i===S.dealer?' Ⓓ':''}</strong><div>Stack ${total(p.chips)}${p.fold?', out':!total(p.chips)?', all in':''}</div><div style="color:#ffe08a;font-size:18px;font-weight:800">In pot ${p.put}</div><div>This round ${p.bet}</div>${stack(p.chips)}</div>`).join('')}</div></div><div class="panel">`;
  if(S.phase==='bet'){
   const p=P()[S.turn],call=S.high-p.bet,mine=total(p.chips),room=mine-call,can=!p.acted&&room>0;
   h+=`<h2>${esc(p.name)}’s turn</h2><div>${call?call+' to call':'Nothing to call'}. Tap chips to build a ${S.high?'raise':'bet'} (minimum ${S.minRaise}).</div>${stack(p.chips,true,i=>`data-a="add" data-v="${D[i]}" ${!can||add+D[i]>room?'disabled':''}`)}<div class="row">${btn('Fold','fold','red')}${btn(call?'Call '+Math.min(call,mine):'Check','call','alt')}${btn((S.high?'Raise ':'Bet ')+(add||''),'raise','',!can||add<S.minRaise)}${btn('All in '+mine,'allin','red',p.acted&&mine>call)}${add?btn('Clear chips','clear','alt'):''}</div>`;
