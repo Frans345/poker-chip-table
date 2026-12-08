@@ -40,7 +40,7 @@ input{width:100%;font:700 18px Barlow,system-ui,sans-serif;padding:12px;margin:5
 <main id="app"></main>
 <script>
 const D=[1,5,10,25,50],START=[10,10,6,4,2],COL=[['#eee','#111'],['#c8372d','#fff'],['#2458c7','#fff'],['#17934a','#fff'],['#222','#fff']];
-const SB=5,BB=10,STREETS=['Pre-flop','Flop','Turn','River'];
+const ANTE=1,STREETS=['Pre-flop','Flop','Turn','River'];
 let S=null,hist=[],count=2,names=[],add=0,picks={};
 try{S=JSON.parse(localStorage.getItem('poker'))}catch(e){}
 const app=document.getElementById('app');
@@ -49,7 +49,7 @@ const total=c=>c.reduce((a,n,i)=>a+n*D[i],0);
 const save=()=>{try{localStorage.setItem('poker',JSON.stringify(S))}catch(e){}};
 function chipsFor(v){const c=[0,0,0,0,0];for(let i=0;i<5;i++){const n=Math.min(START[i],Math.floor(v/D[i]));c[i]=n;v-=n*D[i]}for(let i=4;i>=0;i--){const n=Math.floor(v/D[i]);c[i]+=n;v-=n*D[i]}return c}
 // remove exactly amt from a stack, making change if the chips don't fit
-function take(c,amt){const way={0:[0,0,0,0,0]};D.forEach((d,i)=>{Object.keys(way).map(Number).forEach(s=>{for(let n=1;n<=c[i]&&s+n*d<=amt;n++){if(!way[s+n*d]){const w=way[s].slice();w[i]+=n;way[s+n*d]=w}}})});return way[amt]?c.map((n,i)=>n-way[amt][i]):chipsFor(total(c)-amt)}
+function take(c,amt){const way={0:[0,0,0,0,0]};[4,3,2,1,0].forEach(i=>{const d=D[i];Object.keys(way).map(Number).forEach(s=>{for(let n=1;n<=c[i]&&s+n*d<=amt;n++){if(!way[s+n*d]){const w=way[s].slice();w[i]+=n;way[s+n*d]=w}}})});return way[amt]?c.map((n,i)=>n-way[amt][i]):chipsFor(total(c)-amt)}
 const P=()=>S.players,live=()=>P().filter(p=>!p.fold),canAct=p=>!p.fold&&total(p.chips)>0;
 function next(i,test){for(let k=1;k<=P().length;k++){const j=(i+k)%P().length;if(test(P()[j]))return j}return -1}
 function pay(p,a){a=Math.min(a,total(p.chips));p.chips=take(p.chips,a);p.bet+=a;p.put+=a}
@@ -58,9 +58,8 @@ function newHand(){
  if(P().filter(alive).length<2){S.phase='over';return}
  P().forEach(p=>Object.assign(p,{fold:!alive(p),bet:0,put:0,acted:false}));
  S.dealer=next(S.dealer,alive);
- const sb=live().length===2?S.dealer:next(S.dealer,alive),bb=next(sb,alive);
- pay(P()[sb],SB);pay(P()[bb],BB);
- Object.assign(S,{phase:'bet',street:0,high:BB,minRaise:BB,turn:bb,msg:`${P()[sb].name} posts ${SB}, ${P()[bb].name} posts ${BB}`});
+ live().forEach(p=>{pay(p,ANTE);p.bet=0});
+ Object.assign(S,{phase:'bet',street:0,high:0,minRaise:ANTE,turn:S.dealer,msg:'Everyone puts in a 1 chip'});
  advance();
 }
 function advance(){
@@ -73,7 +72,7 @@ function advance(){
  if(S.phase==='show')picks={};
 }
 function nextStreet(){
- S.street++;S.high=0;S.minRaise=BB;P().forEach(p=>{p.bet=0;p.acted=false});
+ S.street++;S.high=0;S.minRaise=ANTE;P().forEach(p=>{p.bet=0;p.acted=false});
  S.phase='bet';S.turn=S.dealer;S.msg='';
  if(P().filter(canAct).length<2){S.phase=S.street===3?'show':'deal';return}
  advance();
@@ -102,7 +101,7 @@ function render(){
  if(!S){
   app.innerHTML=`<h1>Poker chip table</h1><div class="felt"><p>How many players?</p><div class="row">${[2,3,4,5,6].map(n=>`<button class="act ${n===count?'':'alt'}" style="flex:0 0 52px" data-a="count" data-v="${n}">${n}</button>`).join('')}</div></div><div class="panel">${Array.from({length:count},(_,i)=>`<input data-n="${i}" maxlength="14" aria-label="Player ${i+1} name" placeholder="Player ${i+1} name" value="${esc(names[i]||'')}">`).join('')}<p>Each player starts with 320</p>${stack(START,true)}<div class="row">${btn('Deal first hand','start')}</div></div>`;return}
  const pot=P().reduce((a,p)=>a+p.put,0);
- let h=`<div class="felt"><div>${STREETS[S.street]}, blinds ${SB}/${BB}</div><div class="pot">Pot ${pot}</div><p>${esc(S.msg)}</p><div class="seats">${P().map((p,i)=>`<div class="seat ${S.phase==='bet'&&i===S.turn?'turn':''} ${p.fold?'out':''}"><strong>${esc(p.name)}${i===S.dealer?' Ⓓ':''}</strong><div>${total(p.chips)}${p.bet?', bet '+p.bet:''}${p.fold?', out':!total(p.chips)?', all in':''}</div>${stack(p.chips)}</div>`).join('')}</div></div><div class="panel">`;
+ let h=`<div class="felt"><div>${STREETS[S.street]}, buy-in ${ANTE}</div><div class="pot">Pot ${pot}</div><p>${esc(S.msg)}</p><div class="seats">${P().map((p,i)=>`<div class="seat ${S.phase==='bet'&&i===S.turn?'turn':''} ${p.fold?'out':''}"><strong>${esc(p.name)}${i===S.dealer?' Ⓓ':''}</strong><div>${total(p.chips)}${p.bet?', bet '+p.bet:''}${p.fold?', out':!total(p.chips)?', all in':''}</div>${stack(p.chips)}</div>`).join('')}</div></div><div class="panel">`;
  if(S.phase==='bet'){
   const p=P()[S.turn],call=S.high-p.bet,mine=total(p.chips),room=mine-call,can=!p.acted&&room>0;
   h+=`<h2>${esc(p.name)}’s turn</h2><div>${call?call+' to call':'Nothing to call'}. Tap chips to build a ${S.high?'raise':'bet'} (minimum ${S.minRaise}).</div>${stack(p.chips,true,i=>`data-a="add" data-v="${D[i]}" ${!can||add+D[i]>room?'disabled':''}`)}<div class="row">${btn('Fold','fold','red')}${btn(call?'Call '+Math.min(call,mine):'Check','call','alt')}${btn((S.high?'Raise ':'Bet ')+(add||''),'raise','',!can||add<S.minRaise)}${btn('All in '+mine,'allin','red',p.acted&&mine>call)}${add?btn('Clear chips','clear','alt'):''}</div>`;

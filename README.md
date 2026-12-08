@@ -5,7 +5,7 @@ Virtual poker chips for Texas Hold’em when you have cards but no chips.
 ## Features
 - 2 to 6 players on one shared screen
 - Large coloured chips with a count under each
-- Blinds (5/10), check, call, bet, raise, fold and all in
+- 1 chip buy-in each hand, check, call, bet, raise, fold and all in
 - Side pots and split pots
 - Undo, and the game is saved in your browser
 
